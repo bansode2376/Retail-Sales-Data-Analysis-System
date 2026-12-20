@@ -1,0 +1,11 @@
+RETAIL SALES BUSINESS REPORT
+========================
+
+Total Transaction: 15
+Total Units Sold: 39
+Total Revenue: Rs 28800
+
+TOP PRODUCT BY REVENUE
+------------------
+Product: Headphnes
+Revenue: rs 7500
