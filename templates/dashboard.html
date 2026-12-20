@@ -1,0 +1,335 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RetailFlow | Sales Dashboard</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+<div class="dashboard">
+
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">R</div>
+            <span>Retail<span class="purple">Flow</span></span>
+        </div>
+
+        <p class="menu-label">MAIN MENU</p>
+
+        <nav>
+            <a href="/" class="nav-link active">▦ &nbsp; Dashboard</a>
+            <a href="#analytics" class="nav-link">◷ &nbsp; Analytics</a>
+            <a href="#products" class="nav-link">▤ &nbsp; Products</a>
+            <a href="#transactions" class="nav-link">⇄ &nbsp; Transactions</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="profile">
+                <div class="avatar">VB</div>
+                <div>
+                    <strong>Vansh Bansode</strong>
+                    <small>Administrator</small>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <h1>Dashboard</h1>
+                <p>Welcome back! Here's your sales overview.</p>
+            </div>
+
+            <div class="topbar-right">
+                <span class="live-status">● Database Connected</span>
+                <div class="date-label">Retail Sales Analysis</div>
+            </div>
+        </header>
+
+
+        <!-- Date Filter -->
+        <section class="filter-panel">
+            <form method="GET" action="/" class="filter-form">
+
+                <div class="filter-title">
+                    <h3>Filter Sales</h3>
+                    <p>Select a date range to analyse sales.</p>
+                </div>
+
+                <div class="filter-fields">
+
+                    <div class="filter-input">
+                        <label for="start_date">From</label>
+                        <input type="date" id="start_date"
+                               name="start_date"
+                               value="{{ start_date }}">
+                    </div>
+
+                    <div class="filter-input">
+                        <label for="end_date">To</label>
+                        <input type="date" id="end_date"
+                               name="end_date"
+                               value="{{ end_date }}">
+                    </div>
+
+                    <button type="submit" class="filter-button">
+                        Apply Filter
+                    </button>
+
+                    <a href="/" class="reset-button">Reset</a>
+
+                    <a href="{{ url_for('export_csv',
+                              start_date=start_date,
+                              end_date=end_date) }}"
+                       class="export-button">
+                        ↓ Export CSV
+                    </a>
+
+                </div>
+            </form>
+
+            {% if error %}
+                <p class="error-message">{{ error }}</p>
+            {% endif %}
+        </section>
+
+
+        <!-- KPI Cards -->
+        <section class="stats-grid">
+
+            <div class="stat-card">
+                <div class="stat-heading">
+                    <span>Total Revenue</span>
+                    <span class="stat-icon purple-bg">₹</span>
+                </div>
+                <h2>₹{{ "{:,.2f}".format(metrics["total_revenue"]) }}</h2>
+                <p class="stat-note">Revenue from all sales</p>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-heading">
+                    <span>Transactions</span>
+                    <span class="stat-icon blue-bg">⇄</span>
+                </div>
+                <h2>{{ metrics["total_transactions"] }}</h2>
+                <p class="stat-note">Total recorded transactions</p>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-heading">
+                    <span>Units Sold</span>
+                    <span class="stat-icon green-bg">▣</span>
+                </div>
+                <h2>{{ metrics["total_units"] }}</h2>
+                <p class="stat-note">Total products sold</p>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-heading">
+                    <span>Average Order Value</span>
+                    <span class="stat-icon orange-bg">↗</span>
+                </div>
+                <h2>₹{{ "{:,.2f}".format(metrics["average_order_value"]) }}</h2>
+                <p class="stat-note">Average revenue per transaction</p>
+            </div>
+
+        </section>
+
+
+        <!-- Business Insights -->
+        <section class="insights-grid">
+
+            <div class="insight-card">
+                <span class="insight-label">BEST PERFORMING PRODUCT</span>
+
+                {% if best_product %}
+                    <h3>{{ best_product["product_name"] }}</h3>
+                    <p>₹{{ "{:,.2f}".format(best_product["revenue"]) }} revenue</p>
+                {% else %}
+                    <h3>No sales data</h3>
+                    <p>No product available for this period.</p>
+                {% endif %}
+            </div>
+
+            <div class="insight-card">
+                <span class="insight-label">TOP REVENUE CATEGORY</span>
+
+                {% if top_category %}
+                    <h3>{{ top_category["category_name"] }}</h3>
+                    <p>₹{{ "{:,.2f}".format(top_category["revenue"]) }} revenue</p>
+                {% else %}
+                    <h3>No sales data</h3>
+                    <p>No category available for this period.</p>
+                {% endif %}
+            </div>
+
+        </section>
+
+
+        <!-- Charts -->
+        <section class="charts-grid" id="analytics">
+
+            <div class="panel trend-panel">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Sales Overview</h3>
+                        <p>Daily revenue performance</p>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="salesChart"></canvas>
+                </div>
+            </div>
+
+            <div class="panel category-panel">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Sales by Category</h3>
+                        <p>Revenue distribution</p>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- Product Table -->
+        <section class="panel table-panel" id="products">
+
+            <div class="panel-heading">
+                <div>
+                    <h3>Top Performing Products</h3>
+                    <p>Product-wise revenue breakdown</p>
+                </div>
+            </div>
+
+            <div class="table-controls">
+
+                <input type="search"
+                       id="productSearch"
+                       placeholder="Search products...">
+
+                <select id="productSort">
+                    <option value="revenue-desc">Revenue: High to Low</option>
+                    <option value="revenue-asc">Revenue: Low to High</option>
+                    <option value="quantity-desc">Quantity: High to Low</option>
+                    <option value="name-asc">Product: A to Z</option>
+                </select>
+
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>Units Sold</th>
+                            <th>Revenue</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="productTableBody">
+
+                        {% for product in products %}
+                        <tr class="product-row"
+                            data-name="{{ product['product_name'] }}"
+                            data-quantity="{{ product['total_quantity'] }}"
+                            data-revenue="{{ product['revenue'] }}">
+
+                            <td>{{ product["product_name"] }}</td>
+                            <td>{{ product["total_quantity"] }}</td>
+                            <td>₹{{ "{:,.2f}".format(product["revenue"]) }}</td>
+                        </tr>
+                        {% endfor %}
+
+                    </tbody>
+                </table>
+
+                <p id="noProducts" class="empty-message" hidden>
+                    No matching products found.
+                </p>
+            </div>
+        </section>
+
+
+        <!-- Recent Transactions -->
+        <section class="panel table-panel" id="transactions">
+
+            <div class="panel-heading">
+                <div>
+                    <h3>Recent Transactions</h3>
+                    <p>Latest recorded sales activity</p>
+                </div>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Transaction ID</th>
+                            <th>Date</th>
+                            <th>Product</th>
+                            <th>Category</th>
+                            <th>Quantity</th>
+                            <th>Unit Price</th>
+                            <th>Total</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for sale in recent_sales %}
+                        <tr>
+                            <td>#{{ sale["transaction_id"] }}</td>
+                            <td>{{ sale["date"] }}</td>
+                            <td>{{ sale["product_name"] }}</td>
+                            <td>{{ sale["category"] }}</td>
+                            <td>{{ sale["quantity"] }}</td>
+                            <td>₹{{ "{:,.2f}".format(sale["unit_price"]) }}</td>
+                            <td>₹{{ "{:,.2f}".format(sale["total"]) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+
+        <footer>
+            RetailFlow · Retail Sales Data Analysis System
+            <br>
+            Built with Python, Flask, SQLite and JavaScript
+        </footer>
+
+    </main>
+</div>
+
+
+<!-- Database data passed to JavaScript -->
+<script>
+    const salesDates = {{ sales_trend | map(attribute='date') | list | tojson }};
+    const salesRevenue = {{ sales_trend | map(attribute='revenue') | list | tojson }};
+
+    const categoryNames = {{ categories | map(attribute='category_name') | list | tojson }};
+    const categoryRevenue = {{ categories | map(attribute='revenue') | list | tojson }};
+</script>
+
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+
+</body>
+</html>
